@@ -16,4 +16,4 @@ source /project/aip-xli135/jeff418/yolo_env/bin/activate
 
 cd /project/aip-xli135/jeff418/Yolo_Integration/CLAM
 
-python create_patches_fp.py --source /project/aip-xli135/jeff418/Yolo_Integration/DATA_DIRECTORY --save_dir /project/aip-xli135/jeff418/Yolo_Integration/CLAM_result --patch_size 1048 --preset modfied.csv --seg --patch --stitch --no_auto_skip
+python /project/aip-xli135/jeff418/Yolo_Integration/CLAM/create_patches_fp.py --source /project/aip-xli135/jeff418/Yolo_Integration/DATA_DIRECTORY --save_dir /project/aip-xli135/jeff418/Yolo_Integration/CLAM_result --patch_size 1048 --preset modfied.csv --seg --patch --stitch
