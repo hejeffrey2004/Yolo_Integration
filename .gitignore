@@ -1,3 +1,8 @@
 DATA_DIRECTORY
 masks
 CLAM
+sh_log
+YOLO_result
+final_result
+YOLO_result_cpy
+CLAM_Coord_CSV
