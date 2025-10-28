@@ -222,10 +222,10 @@ min_num_conf_pass_threshold = 3
 
 def main():
     full_process_h5_2_csv(coord_h5_dir)
+    Yolo_process_all_patches(skip_existing)
+    svs_file_evaluation(YOLO_result_dir)
 
 
 if __name__ == "__main__":
-    #main()
-    Yolo_process_all_patches(skip_existing)
-    svs_file_evaluation(YOLO_result_dir)
+    main()
  
