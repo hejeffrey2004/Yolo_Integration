@@ -201,20 +201,21 @@ def svs_file_evaluation(yolo_results_dir: Path):
 #=======================================================================
 
 # files/folders directories 
-coord_h5_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/CLAM_result/patches")
-coord_csv_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/CLAM_Coord_CSV")
-svs_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/DATA_DIRECTORY")
+coord_h5_dir = Path("/datasets/project-tea/cervical/clam_result_2048/patches")
+coord_csv_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/CLAM_Coord_CSV_2048")
+svs_dir = Path("/datasets/project-tea/cervical/svs_folder")
 weights_dir = "/project/aip-xli135/jeff418/Yolo_Integration/weights/best.pt"
-YOLO_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/YOLO_result")
+YOLO_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/YOLO_result_2048")
 YOLO_result_cpy_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/YOLO_result_cpy")
-final_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/final_result")
+final_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/final_result_2048")
 # parameters
 patch_org_size = 1024
 patch_downscale_size = 256
 model_conf = 0.15
-skip_existing = True
-min_conf_threshold = 0.9
-min_num_conf_pass_threshold = 3
+skip_existing = False
+
+min_conf_threshold = 0.905
+min_num_conf_pass_threshold = 2
 
 #=======================================================================
 # Main execution
