@@ -208,6 +208,7 @@ weights_dir = "/project/aip-xli135/jeff418/Yolo_Integration/weights/best.pt"
 YOLO_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/YOLO_result_2048")
 YOLO_result_cpy_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/YOLO_result_cpy")
 final_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/final_result_2048")
+
 # parameters
 patch_org_size = 1024
 patch_downscale_size = 256
