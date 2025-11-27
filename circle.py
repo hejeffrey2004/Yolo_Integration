@@ -7,7 +7,8 @@ import json
 import math
 import csv
 
-SQUARE_SIZE = 2048 
+SQUARE_SIZE = 2048
+
 def pack_squares_in_circle(cx, cy, R, s):
     squares = []
 
@@ -176,11 +177,11 @@ def process_svs_folder(folder, output_dir, csv_output_dir, downsample=100, skip_
     return results
 
 results = process_svs_folder(
-    folder="/datasets/project-tea/cervical/temp_svs_folder",
-    output_dir="/datasets/project-tea/cervical/Circle_output",
-    csv_output_dir = "/project/aip-xli135/jeff418/Yolo_Integration/Circle_Coord_CSV",
+    folder="/datasets/project-tea/cervical/svs_folder",
+    output_dir="/datasets/project-tea/cervical/Circle_output_2048",
+    csv_output_dir = "/project/aip-xli135/jeff418/Yolo_Integration/Circle_Coord_CSV_2048",
     downsample=100,
-    skip_patch = True
+    skip_patch = False
 )
 
 print(results)

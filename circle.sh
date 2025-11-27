@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=clam         
 #SBATCH --account=aip-xli135             
-#SBATCH --time=2:00:00                  
+#SBATCH --time=8:00:00                  
 #SBATCH --gres=gpu:l40s:1 
 #SBATCH --cpus-per-task=4               
 #SBATCH --mem=64G                

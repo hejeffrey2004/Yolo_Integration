@@ -54,15 +54,27 @@ def patch_generator_from_csv(
 
     slide = openslide.OpenSlide(str(svs_path))
     df = pd.read_csv(coords_csv)
+    preview_dir = (YOLO_result_dir / svs_path.stem)
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    preview_interval = 10
+    preview_dim = min(256, patch_size)
 
     # normalize column names
     df.columns = [c.lower() for c in df.columns]
     if "x" not in df or "y" not in df:
         raise ValueError("CSV must have 'x' and 'y' columns.")
 
-    for _, row in df.iterrows():
-        x, y = int(row["x"]), int(row["y"])
+    for idx, row in enumerate(df.itertuples(index=False), start=1):
+        x = int(getattr(row, "x"))
+        y = int(getattr(row, "y"))
         patch = slide.read_region((x, y), level, (patch_size, patch_size)).convert("RGB")
+        if idx % preview_interval == 0:
+            if preview_dim != patch_size:
+                preview_img = patch.resize((preview_dim, preview_dim), Image.BILINEAR)
+            else:
+                preview_img = patch
+            preview_path = preview_dir / f"{svs_path.stem}_patch_{idx:05d}.png"
+            preview_img.save(preview_path, format="PNG")
         yield patch, (x, y)
 
     slide.close()
@@ -202,16 +214,15 @@ def svs_file_evaluation(yolo_results_dir: Path):
 
 # files/folders directories 
 coord_h5_dir = Path("/datasets/project-tea/cervical/clam_result_2048/patches")
-coord_csv_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/Circle_Coord_CSV")
+coord_csv_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/Circle_Coord_CSV_1024")
 svs_dir = Path("/datasets/project-tea/cervical/svs_folder")
 weights_dir = "/project/aip-xli135/jeff418/Yolo_Integration/weights/best.pt"
-YOLO_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/YOLO_result_2048")
-YOLO_result_cpy_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/YOLO_result_cpy")
-final_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/final_result_2048")
+YOLO_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/YOLO_result_1024_128")
+final_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/final_result_1024_128_circle")
 
 # parameters
-patch_org_size = 1024
-patch_downscale_size = 256
+patch_org_size = 1024 # will be use to cut the patch
+patch_downscale_size = 128
 model_conf = 0.15
 skip_existing = False
 
