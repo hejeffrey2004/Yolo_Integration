@@ -222,8 +222,8 @@ patch_org_size = 1024 # will be use to cut the patch
 patch_downscale_size = 128
 model_conf = 0.15
 skip_existing = False
-skip_patches = False
-number_of_processed_patches = 200
+skip_patches = True
+number_of_processed_patches = 150
 
 min_conf_threshold = 0.90
 min_num_conf_pass_threshold = 3
