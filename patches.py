@@ -1,7 +1,7 @@
 from pathlib import Path
 import h5py
 import pandas as pd
-from PIL import Image
+from PIL import Image, ImageDraw
 import openslide
 import numpy as np
 from ultralytics import YOLO
@@ -123,6 +123,20 @@ def Yolo_process_patch(svs_path: Path, csv_path: Path):
             conf = det["conf"]
             cls  = det["cls"]
 
+            max_conf = float(np.max(conf))
+            if max_conf > min_conf_threshold:
+                preview_img = img_small.copy()
+                draw = ImageDraw.Draw(preview_img)
+                has_box = False
+                for (px1, py1, px2, py2), c in zip(xyxy, conf):
+                    if c < min_conf_threshold:
+                        continue
+                    draw.rectangle([(float(px1), float(py1)), (float(px2), float(py2))], outline=(255, 0, 0), width=2)
+                    has_box = True
+                if has_box:
+                    preview_path = high_conf_preview_dir / f"{svs_path.stem}_x{x}_y{y}_preview.jpg"
+                    preview_img.save(preview_path, quality=90)
+
             # Each detection → one row
             for (x1, y1, x2, y2), c, k in zip(xyxy, conf, cls):
                 records.append({
@@ -135,18 +149,6 @@ def Yolo_process_patch(svs_path: Path, csv_path: Path):
                     "conf": float(c),
                     "cls": int(k)
                 })
-        else:
-            # Optionally record empty detections
-            records.append({
-                "patch_top_left_x": x,
-                "patch_top_left_y": y,
-                "x1": None,
-                "y1": None,
-                "x2": None,
-                "y2": None,
-                "conf": None,
-                "cls": None
-            })
 
     # Convert to DataFrame
     df_det = pd.DataFrame(records)
@@ -216,7 +218,7 @@ svs_dir = Path("/datasets/project-tea/cervical/svs_folder")
 weights_dir = "/project/aip-xli135/jeff418/Yolo_Integration/weights/best.pt"
 YOLO_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/YOLO_result_1024_128")
 final_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/final_result_1024_128_circle")
-
+high_conf_preview_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/high_conf_patch_preview")
 # parameters
 patch_org_size = 1024 # will be use to cut the patch
 patch_downscale_size = 128
