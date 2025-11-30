@@ -5,6 +5,7 @@ from PIL import Image
 import openslide
 import numpy as np
 from ultralytics import YOLO
+import csv
 
 #=======================================================================
 # Functions for H5 to CSV conversion
@@ -54,27 +55,23 @@ def patch_generator_from_csv(
 
     slide = openslide.OpenSlide(str(svs_path))
     df = pd.read_csv(coords_csv)
-    preview_dir = (YOLO_result_dir / svs_path.stem)
-    preview_dir.mkdir(parents=True, exist_ok=True)
-    preview_interval = 10
-    preview_dim = min(256, patch_size)
-
+    csv_skip_steps = 1
+    # get df number if we decide to skip:
+    if skip_patches:
+        total_num_of_coordinate = len(df)
+        csv_skip_steps = max(1, total_num_of_coordinate // number_of_processed_patches)
+        
     # normalize column names
     df.columns = [c.lower() for c in df.columns]
     if "x" not in df or "y" not in df:
         raise ValueError("CSV must have 'x' and 'y' columns.")
 
     for idx, row in enumerate(df.itertuples(index=False), start=1):
+        if skip_patches and (idx - 1) % csv_skip_steps != 0:
+            continue
         x = int(getattr(row, "x"))
         y = int(getattr(row, "y"))
         patch = slide.read_region((x, y), level, (patch_size, patch_size)).convert("RGB")
-        if idx % preview_interval == 0:
-            if preview_dim != patch_size:
-                preview_img = patch.resize((preview_dim, preview_dim), Image.BILINEAR)
-            else:
-                preview_img = patch
-            preview_path = preview_dir / f"{svs_path.stem}_patch_{idx:05d}.png"
-            preview_img.save(preview_path, format="PNG")
         yield patch, (x, y)
 
     slide.close()
@@ -225,6 +222,8 @@ patch_org_size = 1024 # will be use to cut the patch
 patch_downscale_size = 128
 model_conf = 0.15
 skip_existing = False
+skip_patches = False
+number_of_processed_patches = 200
 
 min_conf_threshold = 0.90
 min_num_conf_pass_threshold = 3

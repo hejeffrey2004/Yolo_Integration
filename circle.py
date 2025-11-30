@@ -7,7 +7,6 @@ import json
 import math
 import csv
 
-SQUARE_SIZE = 2048
 
 def pack_squares_in_circle(cx, cy, R, s):
     squares = []
@@ -39,16 +38,24 @@ def pack_squares_in_circle(cx, cy, R, s):
 
     return squares
 
-def process_svs_folder(folder, output_dir, csv_output_dir, downsample=100, skip_patch=False):
+def process_svs_folder(folder, output_dir, csv_output_dir, downsample=100, skip_patch=False, skip_exist=False):
     os.makedirs(output_dir, exist_ok=True)
+    os.makedirs(csv_output_dir, exist_ok=True)
     results = {}
+    existing_csv = {
+        os.path.splitext(f)[0]
+        for f in os.listdir(csv_output_dir)
+        if f.lower().endswith(".csv")
+    }
 
     for fname in os.listdir(folder):
         if not fname.lower().endswith(".svs"):
             continue
+        base = os.path.splitext(fname)[0]
+        if skip_exist and base in existing_csv:
+            continue
 
         path = os.path.join(folder, fname)
-        base = os.path.splitext(fname)[0]
         slide = openslide.OpenSlide(path)
 
         level = slide.get_best_level_for_downsample(downsample)
@@ -176,12 +183,15 @@ def process_svs_folder(folder, output_dir, csv_output_dir, downsample=100, skip_
 
     return results
 
+
+SQUARE_SIZE = 2048
+
 results = process_svs_folder(
     folder="/datasets/project-tea/cervical/svs_folder",
     output_dir="/datasets/project-tea/cervical/Circle_output_2048",
     csv_output_dir = "/project/aip-xli135/jeff418/Yolo_Integration/Circle_Coord_CSV_2048",
     downsample=100,
-    skip_patch = False
+    skip_patch = True
 )
 
 print(results)
