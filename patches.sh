@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=clam         
+#SBATCH --job-name=YOLO Inference         
 #SBATCH --account=aip-xli135             
 #SBATCH --time=24:00:00                  
 #SBATCH --gres=gpu:l40s:1 
