@@ -76,52 +76,69 @@ def patch_generator_from_csv(
 
     slide.close()
 
-def yolo_infer_single(weights_path, image, imgsz=256, conf=0.15, iou=0.5, device=0, classes=None, half=False):
+def yolo_infer_batch(model, images, imgsz=256, conf=0.15, iou=0.5,
+                     device=0, classes=None, half=False):
     """
-    Run YOLO on one image (PIL or NumPy array).
+    Run YOLO on a list of images (PIL or NumPy arrays).
 
-    Returns:
-      boxes.xyxy   → [x1, y1, x2, y2] per box (in pixel coords)
-      boxes.conf   → confidence scores
-      boxes.cls    → class indices
+    Returns a list with one result per input image:
+      - dict(...) like your old yolo_infer_single
+      - or None if no detections
     """
-    # Convert PIL → NumPy if needed
-    if hasattr(image, "convert"):  
-        image = np.array(image.convert("RGB"))
+    if not images:
+        return []
 
-    model = YOLO(str(weights_path))
+    # Convert all images to numpy
+    proc_images = []
+    for img in images:
+        if hasattr(img, "convert"):   # PIL
+            img = np.array(img.convert("RGB"))
+        else:
+            img = np.asarray(img)
+        proc_images.append(img)
+
     results = model.predict(
-        source=image,
+        source=proc_images,
         imgsz=imgsz,
         conf=conf,
         iou=iou,
         device=device,
         classes=classes,
         half=half,
-        verbose=False
-    )[0]
+        verbose=False,
+        batch=len(proc_images),
+    )
 
-    boxes = results.boxes
-    if boxes is None or len(boxes) == 0:
-        return None  # no detections
-
-    return {
-        "xyxy": boxes.xyxy.cpu().numpy(),
-        "conf": boxes.conf.cpu().numpy(),
-        "cls": boxes.cls.cpu().numpy().astype(int)
-    }
+    outputs = []
+    for r in results:
+        boxes = r.boxes
+        if boxes is None or len(boxes) == 0:
+            outputs.append(None)
+        else:
+            outputs.append({
+                "xyxy": boxes.xyxy.cpu().numpy(),
+                "conf": boxes.conf.cpu().numpy(),
+                "cls":  boxes.cls.cpu().numpy().astype(int),
+            })
+    return outputs
 
 def Yolo_process_patch(svs_path: Path, csv_path: Path):
     records = [] 
 
-    for img, (x, y) in patch_generator_from_csv(svs_path, csv_path, patch_size=patch_org_size):
-        img_small = img.resize((256, 256), Image.LANCZOS)
-        det = yolo_infer_single(weights_dir, img_small, imgsz=patch_downscale_size, conf=model_conf, device=0, classes=[0])
+    batch_imgs = []
+    batch_coords = []
 
-        if det is not None:
+    def process_batch(images, coords):
+        if not images:
+            return
+        detections = yolo_infer_batch(yolo_model, images, imgsz=patch_downscale_size,
+                                      conf=model_conf, device=0, classes=[0])
+        for det, (x, y), img_small in zip(detections, coords, images):
+            if det is None:
+                continue
             xyxy = det["xyxy"]
             conf = det["conf"]
-            cls  = det["cls"]
+            cls = det["cls"]
 
             max_conf = float(np.max(conf))
             if max_conf > min_conf_threshold:
@@ -137,7 +154,6 @@ def Yolo_process_patch(svs_path: Path, csv_path: Path):
                     preview_path = high_conf_preview_dir / f"{svs_path.stem}_x{x}_y{y}_preview.jpg"
                     preview_img.save(preview_path, quality=90)
 
-            # Each detection → one row
             for (x1, y1, x2, y2), c, k in zip(xyxy, conf, cls):
                 records.append({
                     "patch_top_left_x": x,
@@ -149,6 +165,18 @@ def Yolo_process_patch(svs_path: Path, csv_path: Path):
                     "conf": float(c),
                     "cls": int(k)
                 })
+
+    for img, coord in patch_generator_from_csv(svs_path, csv_path, patch_size=patch_org_size):
+        img_small = img.resize((256, 256), Image.LANCZOS)
+        batch_imgs.append(img_small)
+        batch_coords.append(coord)
+        if len(batch_imgs) == yolo_batch_size:
+            process_batch(batch_imgs, batch_coords)
+            batch_imgs.clear()
+            batch_coords.clear()
+
+    if batch_imgs:
+        process_batch(batch_imgs, batch_coords)
 
     # Convert to DataFrame
     df_det = pd.DataFrame(records)
@@ -216,12 +244,15 @@ coord_h5_dir = Path("/datasets/project-tea/cervical/clam_result_2048/patches")
 coord_csv_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/Circle_Coord_CSV_1024")
 svs_dir = Path("/datasets/project-tea/cervical/svs_folder")
 weights_dir = "/project/aip-xli135/jeff418/Yolo_Integration/weights/best.pt"
-YOLO_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/YOLO_result_1024_128")
-final_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/final_result_1024_128_circle")
+YOLO_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/YOLO_result_2048")
+final_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/final_result_2048_circle")
 high_conf_preview_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/high_conf_patch_preview")
+# load model once to avoid repeated initialization cost
+yolo_model = YOLO(weights_dir)
 # parameters
 patch_org_size = 1024 # will be use to cut the patch
 patch_downscale_size = 128
+yolo_batch_size = 16
 model_conf = 0.15
 skip_existing = False
 skip_patches = True
