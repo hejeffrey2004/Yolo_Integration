@@ -204,8 +204,24 @@ def Yolo_process_all_patches(skip_existing):
 def svs_file_evaluation(yolo_results_dir: Path):
     svs_level_result = []
     for csv_path in yolo_results_dir.glob("*.csv"):
+        def append_empty_result():
+            svs_level_result.append({
+                "svs_file": csv_path.stem.replace("_yolo_results", ""),
+                "max_lesion_conf": 0.0,
+                "num_high_conf_lesions": 0,
+                "is_lesion_present": 0
+            })
+
+        if csv_path.stat().st_size == 0:
+            append_empty_result()
+            continue
+
         is_lesion_present = 0
-        df = pd.read_csv(csv_path)
+        try:
+            df = pd.read_csv(csv_path)
+        except pd.errors.EmptyDataError:
+            append_empty_result()
+            continue
         lesion_conf = df["conf"]
         sorted_lesion_conf = lesion_conf.sort_values(ascending=False).reset_index(drop=True)
 
@@ -241,7 +257,7 @@ def svs_file_evaluation(yolo_results_dir: Path):
 
 # files/folders directories 
 coord_h5_dir = Path("/datasets/project-tea/cervical/clam_result_2048/patches")
-coord_csv_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/Circle_Coord_CSV_1024")
+coord_csv_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/Circle_Coord_CSV_2048")
 svs_dir = Path("/datasets/project-tea/cervical/svs_folder")
 weights_dir = "/project/aip-xli135/jeff418/Yolo_Integration/weights/best.pt"
 YOLO_result_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/YOLO_result_2048")
@@ -250,15 +266,15 @@ high_conf_preview_dir = Path("/project/aip-xli135/jeff418/Yolo_Integration/high_
 # load model once to avoid repeated initialization cost
 yolo_model = YOLO(weights_dir)
 # parameters
-patch_org_size = 1024 # will be use to cut the patch
-patch_downscale_size = 128
+patch_org_size = 2048 # will be use to cut the patch
+patch_downscale_size = 256
 yolo_batch_size = 16
-model_conf = 0.15
+model_conf = 0
 skip_existing = False
 skip_patches = True
 number_of_processed_patches = 150
 
-min_conf_threshold = 0.90
+min_conf_threshold = 0.700
 min_num_conf_pass_threshold = 3
 
 #=======================================================================
@@ -267,7 +283,7 @@ min_num_conf_pass_threshold = 3
 
 def main():
     #full_process_h5_2_csv(coord_h5_dir) #we do not need this if we are using the circle method
-    Yolo_process_all_patches(skip_existing)
+    #Yolo_process_all_patches(skip_existing)
     svs_file_evaluation(YOLO_result_dir)
 
 
